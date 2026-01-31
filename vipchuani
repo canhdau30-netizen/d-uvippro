@@ -1,0 +1,149 @@
+-- TALENTLESS STYLE AUTO PIANO
+if _G.TalentlessPiano then return end
+_G.TalentlessPiano = true
+
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local VIM = game:GetService("VirtualInputManager")
+local plr = Players.LocalPlayer
+
+-- NOTIFY
+local function notify(t)
+    pcall(function()
+        game.StarterGui:SetCore("SendNotification",{
+            Title = "Talentless Hub",
+            Text = t,
+            Duration = 2
+        })
+    end)
+end
+
+notify("Loaded")
+
+-- STATE
+local Enabled = false
+local Speed = 0.25
+local ToggleKey = Enum.KeyCode.RightShift
+
+-- KEY MAP (FULL)
+local Keys = {}
+for _,k in ipairs({
+    "A","B","C","D","E","F","G","H","I","J","K","L","M",
+    "N","O","P","Q","R","S","T","U","V","W","X","Y","Z",
+    "ONE","TWO","THREE","FOUR","FIVE","SIX","SEVEN","EIGHT","NINE","ZERO",
+    "SPACE"
+}) do
+    Keys[k] = Enum.KeyCode[k]
+end
+
+-- GUI
+local gui = Instance.new("ScreenGui", plr.PlayerGui)
+gui.Name = "TalentlessHub"
+gui.ResetOnSpawn = false
+
+local main = Instance.new("Frame", gui)
+main.Size = UDim2.fromOffset(360,230)
+main.Position = UDim2.fromScale(0.36,0.32)
+main.BackgroundColor3 = Color3.fromRGB(20,20,20)
+main.Active, main.Draggable = true, true
+Instance.new("UICorner", main).CornerRadius = UDim.new(0,12)
+
+local title = Instance.new("TextLabel", main)
+title.Size = UDim2.new(1,0,36,0)
+title.BackgroundTransparency = 1
+title.Text = "TALENTLESS HUB"
+title.Font = Enum.Font.GothamBold
+title.TextSize = 16
+title.TextColor3 = Color3.fromRGB(230,230,230)
+
+local box = Instance.new("TextBox", main)
+box.Position = UDim2.fromOffset(12,45)
+box.Size = UDim2.fromOffset(336,90)
+box.MultiLine = true
+box.TextWrapped = true
+box.ClearTextOnFocus = false
+box.Text = "A S D F G"
+box.Font = Enum.Font.Gotham
+box.TextSize = 14
+box.BackgroundColor3 = Color3.fromRGB(35,35,35)
+box.TextColor3 = Color3.fromRGB(230,230,230)
+Instance.new("UICorner", box).CornerRadius = UDim.new(0,8)
+
+local toggle = Instance.new("TextButton", main)
+toggle.Position = UDim2.fromOffset(12,145)
+toggle.Size = UDim2.fromOffset(100,28)
+toggle.Text = "OFF"
+toggle.Font = Enum.Font.GothamBold
+toggle.TextSize = 14
+toggle.BackgroundColor3 = Color3.fromRGB(120,50,50)
+toggle.TextColor3 = Color3.new(1,1,1)
+Instance.new("UICorner", toggle).CornerRadius = UDim.new(0,8)
+
+local speed = Instance.new("TextBox", main)
+speed.Position = UDim2.fromOffset(130,145)
+speed.Size = UDim2.fromOffset(70,28)
+speed.Text = "0.25"
+speed.Font = Enum.Font.GothamBold
+speed.TextSize = 14
+speed.BackgroundColor3 = Color3.fromRGB(45,45,45)
+speed.TextColor3 = Color3.new(1,1,1)
+Instance.new("UICorner", speed).CornerRadius = UDim.new(0,8)
+
+-- FLOAT BUTTON
+local float = Instance.new("TextButton", gui)
+float.Size = UDim2.fromOffset(42,42)
+float.Position = UDim2.fromScale(0.02,0.45)
+float.Text = "≡"
+float.TextSize = 22
+float.Font = Enum.Font.GothamBold
+float.BackgroundColor3 = Color3.fromRGB(40,40,40)
+float.TextColor3 = Color3.new(1,1,1)
+float.Active, float.Draggable = true, true
+Instance.new("UICorner", float).CornerRadius = UDim.new(1,0)
+
+float.MouseButton1Click:Connect(function()
+    main.Visible = not main.Visible
+end)
+
+UIS.InputBegan:Connect(function(i,g)
+    if g then return end
+    if i.KeyCode == ToggleKey then
+        main.Visible = not main.Visible
+        notify(main.Visible and "Opened" or "Closed")
+    end
+end)
+
+toggle.MouseButton1Click:Connect(function()
+    Enabled = not Enabled
+    toggle.Text = Enabled and "ON" or "OFF"
+    toggle.BackgroundColor3 = Enabled
+        and Color3.fromRGB(60,160,80)
+        or Color3.fromRGB(120,50,50)
+    box:ReleaseFocus()
+    notify(Enabled and "Auto Piano ON" or "Auto Piano OFF")
+end)
+
+speed.FocusLost:Connect(function()
+    local v = tonumber(speed.Text)
+    if v and v > 0.05 then Speed = v end
+    speed.Text = tostring(Speed)
+end)
+
+-- PLAY LOOP
+task.spawn(function()
+    while true do
+        if Enabled then
+            for n in box.Text:gmatch("%S+") do
+                if not Enabled then break end
+                local k = Keys[n:upper()]
+                if k then
+                    VIM:SendKeyEvent(true,k,false,game)
+                    task.wait(0.08)
+                    VIM:SendKeyEvent(false,k,false,game)
+                    task.wait(Speed)
+                end
+            end
+        end
+        task.wait(0.05)
+    end
+end)
